@@ -1,34 +1,41 @@
-import { useState } from "react";
+import { useReducer, useState } from "react";
 
 const App = () => {
 
-  const [tasks, setTasks] = useState([]);
+  // const [tasks, setTasks] = useState([]);
   const [inpTask, setInpTask] = useState("");
+
+  const [tasks, dispatch] = useReducer(taskReducer, []);
+
+  function taskReducer(tasks, action) {
+    if (action.type == "Add") {
+      return [
+        ...tasks,
+        {
+          id: Date.now(),
+          inpTask,
+          completed: false
+        }
+      ]
+    }
+    else if (action.type === "Delete") {
+      return tasks.filter(t => t.id !== action.id);
+    }
+    else if (action.type === "ToggleTask") {
+      return tasks.map((task) => {
+        if (task.id === action.id) {
+          return { ...task, completed: !task.completed }
+        }
+        return task;
+      })
+    }
+  }
 
   const eventHandler = (elem) => {
     elem.preventDefault();
-
-    let copyTask = [...tasks]; // (mutation) spread helps to create new array and add older array and continue
-    copyTask.push({ id: Date.now(), inpTask, completed: false });
-    setTasks(copyTask);
     setInpTask("");
   };
 
-  // const deleteTask = (e) => {
-
-  //   let x = tasks.find(task => task.id === e)
-  //   let deleted = tasks.splice(x, 1);
-
-  //   console.log("deleted : ",deleted);
-  //   console.log("all tasks : ",tasks);
-  //   setTasks([...tasks]); // after deleting remaining task here
-  // }
-
-
-  const deleteTask = (deletechiId) => {
-    setTasks(prev => prev.filter(task => task.id !== deletechiId));
-    // prev returns all the task indivisually then prev.filter (not skips deletedId with similar in tasks array)
-  }
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col items-center p-6">
@@ -52,6 +59,7 @@ const App = () => {
         />
         <button
           className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition"
+          onClick={() => { dispatch({ type: "Add" }) }}
         >
           Add
         </button>
@@ -72,18 +80,12 @@ const App = () => {
                 className="flex items-center justify-between bg-white p-3 mb-3 rounded-lg shadow-sm border"
               >
                 <div className="flex items-center gap-3">
-                  <div className="">
+                  <div>
                     <input
                       type="checkbox"
                       checked={element.completed} // intial false
                       onChange={() => {
-                        const updatedTask = tasks.map((task, i) => {
-                          if (task.id === element.id) {
-                            return { ...task, completed: !task.completed } // old array to new array , 
-                          }
-                          return task;
-                        })
-                        setTasks(updatedTask);
+                        dispatch({ type: "ToggleTask", id: element.id })
                       }}
                     />
                   </div>
@@ -96,7 +98,7 @@ const App = () => {
 
                 <button
                   className="text-red-400 hover:text-red-600 active:scale-90 text-sm"
-                  onClick={() => deleteTask(element.id)}
+                  onClick={() => { dispatch({ type: "Delete", id: element.id }) }}
                 >
                   Delete
                 </button>
@@ -123,14 +125,7 @@ const App = () => {
                       type="checkbox"
                       checked={element.completed}
                       onChange={() => {
-                        const updatedTask = tasks.map((task, i) => {
-                          if (task.id === element.id) {
-
-                            return { ...task, completed: !task.completed } // old array to new array , 
-                          }
-                          return task;
-                        })
-                        setTasks(updatedTask);
+                        dispatch({ type: "ToggleTask", id: element.id })
                       }}
                     />
                   </div>
@@ -144,7 +139,7 @@ const App = () => {
                 <button
                   className="text-red-400 hover:text-red-600 active:scale-90 text-sm"
                   onClick={() => {
-                    deleteTask(element.id);
+                    dispatch({ type: "Delete", id: element.id })
                   }}
                 >
                   Delete
